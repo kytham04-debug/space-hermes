@@ -81,5 +81,9 @@ if [ ! -f "$SHARED/.cron-v1" ]; then
   sh "$KIT/deploy/cron-jobs.sh" && touch "$SHARED/.cron-v1"
 fi
 
-echo "[space] starting space-director gateway (Telegram + Kanban dispatcher + cron)"
-exec hermes -p space-director gateway run
+echo "[space] starting space-director gateway under s6 (Telegram + Kanban dispatcher + cron)"
+hermes -p space-director gateway start || echo "[space] gateway start reported an error; check: hermes -p space-director gateway status" >&2
+sleep 20
+hermes -p space-director gateway status || true
+echo "[space] setup done; keeping the container alive"
+exec sleep infinity

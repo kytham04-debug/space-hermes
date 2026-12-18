@@ -26,6 +26,9 @@ kanban:
   review_dispatch: false           # Ky reviews through the director's veto window
   orchestrator_profile: space-director
 
+gateway:
+  standalone: true   # own gateway for this profile's Telegram bot, Kanban dispatcher and cron
+
 platforms:
   telegram:
     extra:
