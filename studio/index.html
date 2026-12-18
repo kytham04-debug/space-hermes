@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Studio · @galaxy.whatif</title>
+<style>
+  :root{
+    --bg:#070a14; --panel:#0e1324; --panel2:#131a30; --line:#1f2843; --text:#e6e9f5; --muted:#8a93b2; --dim:#5b6488;
+    --violet:#8b7cff; --cyan:#4fd1e8; --amber:#f5b041; --rose:#ff6b8a; --green:#4ade9b; --blue:#6aa5ff;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif}
+  body{background:
+    radial-gradient(1200px 600px at 85% -10%,rgba(139,124,255,.14),transparent 60%),
+    radial-gradient(900px 500px at -10% 110%,rgba(79,209,232,.08),transparent 60%),var(--bg);min-height:100vh}
+  header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;padding:14px 28px;
+    background:rgba(7,10,20,.8);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+  .orb{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#c9c2ff,#8b7cff 45%,#2c2470 75%);box-shadow:0 0 18px rgba(139,124,255,.6)}
+  .brand small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+  nav{display:flex;gap:4px;margin-left:12px}
+  nav button{all:unset;cursor:pointer;padding:7px 14px;border-radius:999px;color:var(--muted);font-weight:600;font-size:13px}
+  nav button.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+  .spacer{flex:1}
+  .live{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+  .dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)} .dot.bad{background:var(--rose)}
+  main{padding:24px 28px 60px;max-width:1500px;margin:0 auto}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:0 0 12px;font-weight:700}
+  .grid{display:grid;gap:16px}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  .card{background:linear-gradient(180deg,var(--panel),#0b1020);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+  .kpi .n{font-size:30px;font-weight:800;letter-spacing:-.5px}
+  .kpi .l{color:var(--muted);font-size:12px;margin-top:2px}
+  .kpi.alert .n{color:var(--rose)}
+  .pipe{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+  .stage{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;position:relative;overflow:hidden}
+  .stage .n{font-size:22px;font-weight:800}
+  .stage .l{font-size:12px;color:var(--muted)}
+  .stage::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--c,var(--violet))}
+  .two{grid-template-columns:1.35fr 1fr;margin-top:16px}
+  .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+  .slot{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:12px;cursor:pointer;min-height:118px;display:flex;flex-direction:column;gap:6px;transition:.15s}
+  .slot:hover,.tcard:hover{border-color:#34406b;transform:translateY(-1px)}
+  .slot .d{font-size:12px;color:var(--muted);font-weight:600}
+  .slot .t{font-weight:650}
+  .slot.empty{cursor:default;color:var(--dim);border-style:dashed;justify-content:center;align-items:center}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.05);color:var(--c,var(--muted));border:1px solid currentColor;width:max-content;opacity:.95}
+  .tag{font-size:11px;color:var(--muted)}
+  ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  ul.list li{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer}
+  ul.list li .s{color:var(--muted);font-size:12px;margin-top:2px}
+  .empty-note{color:var(--dim);font-size:13px;padding:8px 2px}
+  .lanes{grid-template-columns:repeat(4,1fr)}
+  .lane{display:flex;flex-direction:column;gap:12px;min-height:60vh}
+  .lane-h{display:flex;gap:10px;align-items:center}
+  .av{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#0a0e1c;background:var(--c)}
+  .lane-h .nm{font-weight:750}
+  .lane-h .rl{font-size:12px;color:var(--muted)}
+  .state{margin-left:auto;font-size:11px;font-weight:700;color:var(--muted);display:flex;gap:6px;align-items:center}
+  .sec{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);font-weight:700;margin-top:4px}
+  .tcard{border:1px solid var(--line);background:var(--panel2);border-radius:11px;padding:11px 12px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:6px}
+  .tcard .t{font-weight:620}
+  .tcard .m{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .err{color:var(--rose);font-size:12px;white-space:pre-wrap;word-break:break-word}
+  table{width:100%;border-collapse:collapse}
+  td,th{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--muted);font-size:12px;font-weight:700}
+  tr.click{cursor:pointer} tr.click:hover td{background:var(--panel2)}
+  .drawer-bg{position:fixed;inset:0;background:rgba(3,5,12,.6);display:none;z-index:10}
+  .drawer{position:fixed;top:0;right:0;height:100vh;width:min(720px,96vw);background:var(--panel);border-left:1px solid var(--line);z-index:11;transform:translateX(100%);transition:.22s;overflow:auto;padding:24px}
+  .open .drawer{transform:none} .open .drawer-bg{display:block}
+  .drawer h3{margin:6px 0 10px;font-size:19px}
+  .x{all:unset;cursor:pointer;float:right;color:var(--muted);font-size:20px}
+  pre{white-space:pre-wrap;word-break:break-word;background:#080c18;border:1px solid var(--line);border-radius:10px;padding:12px;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cdd3ea;max-height:420px;overflow:auto}
+  .tl{border-left:2px solid var(--line);margin-left:6px;padding-left:16px;display:flex;flex-direction:column;gap:12px}
+  .tl .i{position:relative}
+  .tl .i::before{content:"";position:absolute;left:-22px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--c,var(--violet))}
+  .tl .h{font-size:12px;color:var(--muted)}
+  .filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .filters input,.filters select{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:8px 12px;border-radius:10px;font:inherit}
+  .banner{border:1px solid rgba(255,107,138,.4);background:rgba(255,107,138,.08);color:#ffc2cf;padding:12px 14px;border-radius:12px;margin-bottom:16px;display:none}
+  @media (max-width:1100px){.lanes{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.pipe{grid-template-columns:repeat(4,1fr)}}
+  @media (max-width:640px){nav{order:3;width:100%;margin-left:0;overflow-x:auto;flex-wrap:nowrap}nav button{white-space:nowrap}.kpis{grid-template-columns:repeat(2,1fr)}.lanes{grid-template-columns:1fr}.pipe{grid-template-columns:repeat(2,1fr)}header{flex-wrap:wrap;padding:12px 16px}main{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="orb"></div><div>Space Studio<small>@galaxy.whatif agent team</small></div></div>
+  <nav id="nav">
+    <button data-v="overview" class="on">Director overview</button>
+    <button data-v="agents">Agents</button>
+    <button data-v="cards">All cards</button>
+    <button data-v="plan">Calendar</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="live"><span id="livedot" class="dot"></span><span id="livetxt">connecting…</span></div>
+</header>
+<main>
+  <div id="banner" class="banner"></div>
+  <section id="v-overview"></section>
+  <section id="v-agents" hidden></section>
+  <section id="v-cards" hidden></section>
+  <section id="v-plan" hidden></section>
+</main>
+<div id="dwrap"><div class="drawer-bg" id="dbg"></div><aside class="drawer" id="drawer"></aside></div>
+
+<script>
+"use strict";
+const STAGES = [
+  ["planned","Planned","--blue"],["writing","Writing","--violet"],["factcheck","Fact-check","--cyan"],
+  ["veto_window","Veto window","--amber"],["released","Released","--green"],["publishing","Publishing","--green"],
+  ["scheduled","Scheduled","--green"],["review","In review","--amber"],["needs_you","Needs you","--rose"],["archived","Archived","--dim"]
+];
+const STAGE = Object.fromEntries(STAGES.map(([k,l,c])=>[k,{l,c}]));
+const PIPE = ["planned","writing","factcheck","veto_window","released","publishing","scheduled"];
+const AGENT_COLOR = {"space-director":"--violet","space-writer":"--cyan","space-factcheck":"--amber","space-publisher":"--green"};
+let S = null, view = "overview";
+
+// --- tiny DOM helper: every piece of data goes in through textContent, never innerHTML ---
+function h(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})){
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "style") e.setAttribute("style", v);
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()){ if (k == null || k === false) continue; e.append(k instanceof Node ? k : document.createTextNode(String(k))); }
+  return e;
+}
+const css = v => `var(${v})`;
+function ago(ts){ if(!ts) return "—"; const s = Math.floor(Date.now()/1000 - ts);
+  if (s < 0){ const f=-s; return f<3600?`in ${Math.round(f/60)}m`:f<86400?`in ${Math.round(f/3600)}h`:`in ${Math.round(f/86400)}d`; }
+  return s<60?"just now":s<3600?`${Math.floor(s/60)}m ago`:s<86400?`${Math.floor(s/3600)}h ago`:`${Math.floor(s/86400)}d ago`; }
+function when(ts){ if(!ts) return "—"; const d=new Date(ts*1000); return d.toLocaleString(undefined,{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }
+function toTs(v){ if(v==null) return null; if(typeof v==="number") return v>1e12?v/1000:v; const t=Date.parse(v); return isNaN(t)?null:t/1000; }
+function field(body, key){ const m = (body||"").match(new RegExp("^\\s*"+key+"\\s*:\\s*\"?([^\"\\n]+)\"?","mi")); return m?m[1].trim():null; }
+function cleanTitle(t){ return (t||"").replace(/^\[(reel|publish)\]\s*\d{4}-\d{2}-\d{2}\s*/i,""); }
+function stagePill(k){ const s = STAGE[k]||{l:k,c:"--muted"}; return h("span",{class:"pill",style:`--c:${css(s.c)}`}, s.l); }
+function agentName(id){ const a=(S.agents||[]).find(a=>a.id===id); return a?a.name:(id||"unassigned"); }
+function lastComment(t){ const c=t.comments||[]; return c.length?c[c.length-1]:null; }
+function isActive(t){ return !["done","archived"].includes(t.status); }
+
+function needsYou(){
+  const out=[];
+  for (const t of S.tasks){
+    if (t.stage==="needs_you") out.push({t, why: t.block_kind ? `Blocked: ${t.block_kind}` : "Blocked — waiting for you"});
+    else if (t.stage==="veto_window") out.push({t, why: field(t.body,"video_url") ? "In veto window — auto-posts unless you veto" : "In veto window — no video attached yet (won't release)"});
+    else if ((t.consecutive_failures||0)>0 && isActive(t)) out.push({t, why: `${t.consecutive_failures} failed attempt(s)`});
+  }
+  return out;
+}
+
+function renderOverview(){
+  const el = document.getElementById("v-overview"); el.replaceChildren();
+  const tasks = S.tasks.filter(t=>t.stage!=="archived");
+  const active = tasks.filter(isActive);
+  const weekAgo = Date.now()/1000 - 7*86400;
+  const ny = needsYou();
+  const kp = (n,l,alert)=>h("div",{class:"card kpi"+(alert&&n>0?" alert":"")},h("div",{class:"n"},n),h("div",{class:"l"},l));
+  el.append(h("div",{class:"grid kpis"},
+    kp(active.length,"Cards in progress"),
+    kp(ny.length,"Need you",true),
+    kp(tasks.filter(t=>t.stage==="released"&&(t.completed_at||0)>weekAgo).length,"Released · last 7 days"),
+    kp(tasks.filter(t=>t.stage==="scheduled"&&(t.completed_at||0)>weekAgo).length,"Scheduled in Buffer · 7 days")));
+
+  const pipe = h("div",{class:"pipe"});
+  for (const k of PIPE){ const s=STAGE[k];
+    pipe.append(h("div",{class:"stage",style:`--c:${css(s.c)}`},h("div",{class:"n"},tasks.filter(t=>t.stage===k).length),h("div",{class:"l"},s.l))); }
+  el.append(h("div",{class:"card",style:"margin-top:16px"},h("h2",{},"Pipeline"),pipe));
+
+  // this week's slots: reel cards with a post_date in the next/this 7 days
+  const reels = tasks.filter(t=>(t.title||"").toLowerCase().startsWith("[reel]"));
+  const today = new Date(); today.setHours(0,0,0,0);
+  const start = new Date(today); start.setDate(today.getDate()-1);
+  const end = new Date(today); end.setDate(today.getDate()+8);
+  const upcoming = reels.map(t=>({t,d:field(t.body,"post_date")})).filter(x=>x.d)
+    .map(x=>({...x,dt:new Date(x.d+"T00:00:00")})).filter(x=>x.dt>=start&&x.dt<=end).sort((a,b)=>a.dt-b.dt);
+  const slots = h("div",{class:"slots"});
+  if (!upcoming.length) slots.append(h("div",{class:"slot empty"},"No Reels planned for the next 7 days — send “plan next week” in Telegram"));
+  for (const {t,dt} of upcoming){
+    slots.append(h("div",{class:"slot",onclick:()=>openTask(t.id)},
+      h("div",{class:"d"},dt.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})+" · "+(field(t.body,"slot")||"20:00")),
+      h("div",{class:"t"},cleanTitle(t.title)),
+      h("div",{class:"tag"},field(t.body,"pillar")||""),
+      stagePill(t.stage)));
+  }
+  const nyList = h("ul",{class:"list"});
+  if (!ny.length) nyList.append(h("div",{class:"empty-note"},"Nothing needs you right now."));
+  for (const {t,why} of ny) nyList.append(h("li",{onclick:()=>openTask(t.id)},h("div",{},cleanTitle(t.title)),h("div",{class:"s"},why+" · "+agentName(t.assignee))));
+
+  const jobs = h("ul",{class:"list"});
+  const cron = (S.cron||[]).slice().sort((a,b)=>(toTs(a.next_run_at)||9e12)-(toTs(b.next_run_at)||9e12));
+  if (!cron.length) jobs.append(h("div",{class:"empty-note"},"No scheduled jobs found."));
+  for (const j of cron){
+    const bad = (j.last_status||"").toLowerCase().match(/err|fail/);
+    jobs.append(h("li",{style:"cursor:default"},
+      h("div",{},jobLabel(j)),
+      h("div",{class:"s"},`${friendly(j.schedule_display)} · next ${when(toTs(j.next_run_at))} · last ${ago(toTs(j.last_run_at))}`+(j.last_status?` (${j.last_status})`:"")),
+      bad&&j.last_error?h("div",{class:"err"},j.last_error):null));
+  }
+  el.append(h("div",{class:"grid two"},
+    h("div",{class:"card"},h("h2",{},"Upcoming Reels"),slots),
+    h("div",{class:"grid",style:"gap:16px"},
+      h("div",{class:"card"},h("h2",{},"Needs you"),nyList),
+      h("div",{class:"card"},h("h2",{},"Director's schedule"),jobs))));
+}
+function friendly(s){ s=s||"";
+  const m={"0 10 * * 1":"Mondays 10:00","0 10,15,21 * * *":"Daily 10:00, 15:00, 21:00","0 17 * * *":"Daily 17:00","45 19 * * *":"Daily 19:45"};
+  return m[s.trim()]||s; }
+function jobLabel(j){
+  const p=(j.name||"").toLowerCase(); const s=j.schedule_display||"";
+  if (/0 10 \* \* 1/.test(s)||p.includes("next week")) return "Weekly plan draft";
+  if (/0 10,15,21/.test(s)||p.includes("review")) return "Previews to Telegram";
+  if (/0 17/.test(s)||p.includes("release")) return "17:00 release";
+  if (/45 19/.test(s)||p.includes("slot")) return "Tonight's slot check";
+  return (j.name||"Scheduled job").slice(0,60);
+}
+
+function renderAgents(){
+  const el = document.getElementById("v-agents"); el.replaceChildren();
+  const lanes = h("div",{class:"grid lanes"});
+  const weekAgo = Date.now()/1000 - 7*86400;
+  for (const a of S.agents){
+    const mine = S.tasks.filter(t=>t.assignee===a.id && t.stage!=="archived");
+    const runs = S.runs.filter(r=>r.profile===a.id);
+    const running = runs.filter(r=>r.status==="running");
+    const now = mine.filter(t=>t.status==="running" || running.some(r=>r.task_id===t.id));
+    const queue = mine.filter(t=>["todo","ready","triage"].includes(t.status));
+    const waiting = mine.filter(t=>["review","blocked"].includes(t.status));
+    const done = mine.filter(t=>t.status==="done" && (t.completed_at||0)>weekAgo);
+    const lastRun = runs[0];
+    const failed = runs.filter(r=>r.error && (r.started_at||0)>weekAgo).slice(0,2);
+    const c = AGENT_COLOR[a.id]||"--violet";
+    const state = now.length ? ["Working","ok"] : queue.length ? ["Queued",""] : ["Idle",""];
+    const lane = h("div",{class:"card lane"},
+      h("div",{class:"lane-h"},h("div",{class:"av",style:`--c:${css(c)}`},a.name[0]),
+        h("div",{},h("div",{class:"nm"},a.name),h("div",{class:"rl"},a.role)),
+        h("div",{class:"state"},h("span",{class:"dot "+state[1]}),state[0])),
+      h("div",{class:"tag"},"Last run "+(lastRun?`${ago(lastRun.started_at)} · ${lastRun.outcome||lastRun.status}`:"—")));
+    const sec=(title,list,empty)=>{ lane.append(h("div",{class:"sec"},`${title} · ${list.length}`));
+      if(!list.length) lane.append(h("div",{class:"empty-note"},empty)); list.slice(0,8).forEach(t=>lane.append(tcard(t))); };
+    sec("Now",now,"Nothing running");
+    sec("Queue",queue,"Queue empty");
+    if (waiting.length) sec("Waiting on you / review",waiting,"");
+    sec("Done · 7 days",done,"Nothing finished yet");
+    for (const r of failed) lane.append(h("div",{class:"err"},`⚠ ${ago(r.started_at)}: ${String(r.error).slice(0,240)}`));
+    lanes.append(lane);
+  }
+  el.append(lanes);
+}
+function tcard(t){
+  const lc = lastComment(t);
+  return h("div",{class:"tcard",onclick:()=>openTask(t.id)},
+    h("div",{class:"t"},cleanTitle(t.title)),
+    h("div",{class:"m"},stagePill(t.stage),h("span",{class:"tag"},field(t.body,"post_date")||ago(t.created_at))),
+    lc?h("div",{class:"tag"},`${lc.author}: ${lc.body.split("\n")[0].slice(0,90)}`):null);
+}
+
+function renderCards(){
+  const el = document.getElementById("v-cards"); el.replaceChildren();
+  const q = h("input",{placeholder:"Search title…",value:window._q||""});
+  const sel = h("select",{},h("option",{value:""},"All stages"),...STAGES.map(([k,l])=>h("option",{value:k,selected:window._st===k},l)));
+  const body = h("tbody",{});
+  const draw=()=>{ window._q=q.value; window._st=sel.value; body.replaceChildren();
+    const rows=S.tasks.filter(t=>(!sel.value||t.stage===sel.value)&&(!q.value||(t.title||"").toLowerCase().includes(q.value.toLowerCase())));
+    if(!rows.length) body.append(h("tr",{},h("td",{colspan:5,class:"empty-note"},"No cards.")));
+    for(const t of rows) body.append(h("tr",{class:"click",onclick:()=>openTask(t.id)},
+      h("td",{},cleanTitle(t.title)),h("td",{},stagePill(t.stage)),h("td",{},agentName(t.assignee)),
+      h("td",{},field(t.body,"post_date")||"—"),h("td",{class:"tag"},ago(t.completed_at||t.started_at||t.created_at)))); };
+  q.addEventListener("input",draw); sel.addEventListener("change",draw);
+  el.append(h("div",{class:"card"},h("div",{class:"filters"},q,sel),
+    h("table",{},h("thead",{},h("tr",{},h("th",{},"Card"),h("th",{},"Stage"),h("th",{},"Agent"),h("th",{},"Post date"),h("th",{},"Updated"))),body)));
+  draw();
+}
+
+function renderPlan(){
+  const el = document.getElementById("v-plan"); el.replaceChildren();
+  el.append(h("div",{class:"card"},h("h2",{},"Calendar & plan (space-shared/calendar.md)"),
+    S.calendar?h("pre",{style:"max-height:none"},S.calendar):h("div",{class:"empty-note"},"No calendar yet.")));
+}
+
+function openTask(id){
+  const t = S.tasks.find(x=>x.id===id); if(!t) return;
+  const d = document.getElementById("drawer"); d.replaceChildren();
+  d.append(h("button",{class:"x",onclick:closeTask,"aria-label":"Close"},"×"),
+    h("div",{class:"tag"},(t.title||"").match(/^\[(\w+)\]/)?.[1]?.toUpperCase()||"CARD"),
+    h("h3",{},cleanTitle(t.title)),
+    h("div",{class:"m",style:"display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"},stagePill(t.stage),
+      h("span",{class:"pill"},agentName(t.assignee)),h("span",{class:"pill"},"status: "+t.status),
+      h("span",{class:"pill"},"id "+t.id)));
+  if (t.last_failure_error) d.append(h("div",{class:"err",style:"margin-bottom:12px"},"Last failure: "+t.last_failure_error));
+  d.append(h("h2",{},"Brief"),h("pre",{},t.body||"—"));
+  if (t.result) d.append(h("h2",{style:"margin-top:16px"},"Result"),h("pre",{},t.result));
+  const items = [
+    ...(t.comments||[]).map(c=>({ts:c.created_at,c:"--cyan",head:`${c.author} commented`,body:c.body})),
+    ...(t.events||[]).filter(e=>!["heartbeat","claim_extended"].includes(e.kind)).map(e=>({ts:e.created_at,c:"--violet",head:e.kind.replace(/_/g," "),body:e.payload&&e.payload.length<400?e.payload:null})),
+    ...S.runs.filter(r=>r.task_id===t.id).map(r=>({ts:r.started_at,c:r.error?"--rose":"--green",head:`${agentName(r.profile)} run · ${r.outcome||r.status}`,body:r.error||r.summary}))
+  ].sort((a,b)=>(a.ts||0)-(b.ts||0));
+  const tl = h("div",{class:"tl"});
+  if(!items.length) tl.append(h("div",{class:"empty-note"},"No activity yet."));
+  for (const it of items) tl.append(h("div",{class:"i",style:`--c:${css(it.c)}`},h("div",{class:"h"},`${when(it.ts)} · ${it.head}`),it.body?h("pre",{},it.body):null));
+  d.append(h("h2",{style:"margin-top:18px"},"Timeline"),tl);
+  document.getElementById("dwrap").classList.add("open");
+}
+function closeTask(){ document.getElementById("dwrap").classList.remove("open"); }
+document.getElementById("dbg").addEventListener("click",closeTask);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeTask(); });
+
+function show(v){ view=v; for(const b of document.querySelectorAll("#nav button")) b.classList.toggle("on",b.dataset.v===v);
+  for(const s of ["overview","agents","cards","plan"]) document.getElementById("v-"+s).hidden = s!==v; render(); }
+document.getElementById("nav").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) show(b.dataset.v); });
+function render(){ if(!S) return;
+  const b=document.getElementById("banner");
+  b.style.display = S.board_ok?"none":"block"; b.textContent = S.board_ok?"":"Kanban board not found yet — the agents haven't created it, or the server is still starting.";
+  ({overview:renderOverview,agents:renderAgents,cards:renderCards,plan:renderPlan})[view](); }
+
+async function load(){
+  try{
+    const r = await fetch("api/state",{cache:"no-store"}); if(!r.ok) throw new Error(r.status);
+    S = await r.json(); render();
+    document.getElementById("livedot").className="dot ok";
+    document.getElementById("livetxt").textContent="Live · updated "+new Date().toLocaleTimeString();
+  }catch(e){ document.getElementById("livedot").className="dot bad"; document.getElementById("livetxt").textContent="Can't reach server — retrying"; }
+}
+load(); setInterval(load,15000);
+</script>
+</body>
+</html>

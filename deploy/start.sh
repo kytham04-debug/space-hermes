@@ -80,6 +80,9 @@ if [ ! -f "$SHARED/.cron-v1" ]; then
   sh "$KIT/deploy/cron-jobs.sh" && touch "$SHARED/.cron-v1"
 fi
 
+echo "[space] starting Space Studio dashboard on :${STUDIO_PORT:-8090} (read-only)"
+( while true; do python3 "$KIT/studio/app.py"; echo "[studio] exited; restarting in 5s" >&2; sleep 5; done ) &
+
 echo "[space] starting space-director gateway under s6 (Telegram + Kanban dispatcher + cron)"
 hermes -p space-director gateway restart || echo "[space] gateway start reported an error; check: hermes -p space-director gateway status" >&2
 sleep 20
