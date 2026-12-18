@@ -48,5 +48,5 @@ plugins:
   entries:
     claude-subscription-directsdk-experimental:
       settings:
-        extra_usage: stop      # never bill extra usage once the Pro limit is reached
+        extra_usage: notify    # token login cannot be pre-checked; keep "extra usage" OFF in claude.ai settings so nothing is billed
         max_concurrent: 2
