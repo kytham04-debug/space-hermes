@@ -32,11 +32,6 @@ if ! "$NPM_PREFIX/bin/claude" --version >/dev/null 2>&1; then
 fi
 claude --version || true
 
-if [ ! -f "$H/.plugin-claude-sub-v1" ]; then
-  echo "[space] installing Claude subscription provider plugin"
-  hermes plugins install claude-subscription-directsdk && touch "$H/.plugin-claude-sub-v1"
-fi
-
 echo "[space] syncing shared skills"
 mkdir -p "$SHARED"
 rm -rf "$SHARED/skills"; cp -R "$KIT/shared/skills" "$SHARED/skills"
@@ -68,6 +63,10 @@ for p in $PROFILES; do
   if [ ! -d "$H/profiles/$p" ]; then
     echo "[space] creating profile $p"
     hermes profile create "$p" --description "$(cat "$KIT/profiles/$p/DESCRIPTION")"
+  fi
+  if [ ! -d "$H/profiles/$p/plugins/claude-subscription-directsdk-experimental" ]; then
+    echo "[space] installing Claude subscription provider for $p"
+    hermes -p "$p" plugins install claude-subscription-directsdk </dev/null || echo "[space] plugin install failed for $p" >&2
   fi
   cp "$KIT/profiles/$p/SOUL.md"     "$H/profiles/$p/SOUL.md"
   cp "$KIT/profiles/$p/config.yaml" "$H/profiles/$p/config.yaml"
