@@ -89,9 +89,22 @@ fi
 echo "[space] starting Space Studio dashboard on :${STUDIO_PORT:-8090} (read-only)"
 ( while true; do python3 "$KIT/studio/app.py"; echo "[studio] exited; restarting in 5s" >&2; sleep 5; done ) &
 
+# The image's default profile also sees TELEGRAM_BOT_TOKEN in the container env.
+# If its gateway grabs the bot, a generic Hermes (no SOUL, no skills) answers Ky.
+# Explicit enabled:false wins over the env token, so only the director owns the bot.
+echo "[space] keeping Telegram off the default profile"
+hermes config set --force telegram.enabled false >/dev/null 2>&1 || echo "[space] could not disable telegram on default profile" >&2
+hermes gateway restart >/dev/null 2>&1 || true
+sleep 8
+
 echo "[space] starting space-director gateway under s6 (Telegram + Kanban dispatcher + cron)"
 hermes -p space-director gateway restart || echo "[space] gateway start reported an error; check: hermes -p space-director gateway status" >&2
 sleep 20
+if ! hermes -p space-director gateway status >/dev/null 2>&1; then
+  echo "[space] director gateway not up yet; retrying once" >&2
+  hermes -p space-director gateway start || hermes -p space-director gateway restart || true
+  sleep 20
+fi
 hermes -p space-director gateway status || true
 echo "[space] setup done; keeping the container alive"
 exec sleep infinity
