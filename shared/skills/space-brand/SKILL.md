@@ -71,3 +71,13 @@ Every factual sentence carries a source tag in the script draft: [S1], [S2]… (
 - Buffer org 6b1fae207bc56bb7867b5ccc, Instagram channel 6b23a418b77058c040f7a005 (@galaxy.whatif).
 - Default slot 20:00 Asia/Kuala_Lumpur, Reels shared to feed. Days: Mon, Tue, Thu, Fri, Sun.
 - metadata.instagram.isAiGenerated = true whenever the Reel contains any AI-generated clip or AI voice. Voiceover is AI, so: always true.
+
+## Instagram skills (ig-*)
+Installed from instagram-skills (see instagram/VENDORED.md). Use them as tools; these rules win where they differ:
+- ig-content-planner: the director uses it to draft the weekly plan. Its default mixes, formats and cadence are suggestions only; the director decides. Our pipeline makes Reels; any carousel or story idea goes in the plan as "manual" for Ky.
+- ig-hook-extractor: the director (and later the scout) uses it on top-performing space Reels to learn what hooks work. Paste the caption or transcript; no Apify token is set yet.
+- ig-caption-writer, ig-hashtag-strategist: the writer uses them for captions and hashtags.
+- ig-humanizer: the writer runs `--mode audit` on every caption before sending to fact-check, and fixes any AI tells.
+- Never use their publish, schedule or upload path (Publora, Pixfaro, custom poster). Buffer via space-publisher is the only way anything is posted, after the veto window.
+- Their approval flow is replaced by space-workflow (fact-check, veto window, release).
+- Their memory folder is INSTAGRAM_MEMORY_DIR (/opt/data/space-shared/instagram-memory).

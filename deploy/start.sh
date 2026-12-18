@@ -33,7 +33,7 @@ fi
 claude --version || true
 
 echo "[space] syncing shared skills"
-mkdir -p "$SHARED"
+mkdir -p "$SHARED" "$SHARED/instagram-memory"
 rm -rf "$SHARED/skills"; cp -R "$KIT/shared/skills" "$SHARED/skills"
 [ -f "$SHARED/calendar.md" ]     || printf '# @galaxy.whatif calendar\n\n' > "$SHARED/calendar.md"
 [ -f "$SHARED/ideas.md" ]        || printf '# Idea backlog\n\n' > "$SHARED/ideas.md"
@@ -48,6 +48,7 @@ write_env() {  # $1 = profile
   {
     echo "CLAUDE_CODE_OAUTH_TOKEN=$CLAUDE_CODE_OAUTH_TOKEN"
     echo "CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=$CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND"
+    echo "INSTAGRAM_MEMORY_DIR=$SHARED/instagram-memory"
     [ -n "${TAVILY_API_KEY:-}" ] && echo "TAVILY_API_KEY=$TAVILY_API_KEY"
     [ -n "${ATLAS_API_KEY:-}" ] && echo "ATLAS_API_KEY=$ATLAS_API_KEY"
     case "$1" in
