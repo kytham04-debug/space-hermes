@@ -114,7 +114,7 @@
   .confirm .row{display:flex;gap:8px}
   .btn{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;font-weight:700;font-size:13px;border:1px solid var(--line)}
   .btn.go{background:var(--amber);color:#1b1404;border-color:var(--amber)}
-  .fab{display:none;position:fixed;right:16px;bottom:16px;z-index:9;all:unset;cursor:pointer;width:56px;height:56px;border-radius:18px;background:var(--violet);color:#fff;font-size:22px;place-items:center;box-shadow:0 10px 30px rgba(139,124,255,.45)}
+  .fab{all:unset;display:none;position:fixed;right:16px;bottom:16px;z-index:9;cursor:pointer;width:56px;height:56px;border-radius:18px;background:var(--violet);color:#fff;font-size:22px;place-items:center;box-shadow:0 10px 30px rgba(139,124,255,.45)}
   .ask{all:unset;cursor:pointer;font-size:11px;font-weight:700;color:var(--violet)}
   @media (max-width:1100px){
     .shell{grid-template-columns:1fr}
@@ -123,6 +123,18 @@
     .chat-h .x{display:block}
     .fab{display:grid}
   }
+
+  .feed{display:flex;flex-direction:column;gap:2px;max-height:430px;overflow:auto;margin:0 -6px;padding:0 6px}
+  .fi{display:grid;grid-template-columns:64px 26px 1fr;gap:8px;align-items:start;padding:8px 6px;border-radius:9px;cursor:pointer}
+  .fi:hover{background:var(--panel2)}
+  .fi .tm{white-space:nowrap;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;padding-top:2px}
+  .fi .ic{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#0a0e1c;background:var(--c)}
+  .fi .tx{font-size:13px}.fi .tx b{font-weight:700}.fi .tx .sub{color:var(--muted)}
+  .fi.bad .tx{color:#ffc2cf}.fi.good .tx b.res{color:var(--green)}
+  .fi.new{animation:flash 1.2s ease}
+  @keyframes flash{from{background:rgba(139,124,255,.25)}to{background:transparent}}
+  .livepill{margin-left:auto;font-size:11px;font-weight:700;color:var(--green);display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0}
+  .h2row{display:flex;align-items:center;margin-bottom:12px}.h2row h2{margin:0}
 </style>
 </head>
 <body>
@@ -131,6 +143,7 @@
   <nav id="nav">
     <button data-v="overview" class="on">Director overview</button>
     <button data-v="agents">Agents</button>
+    <button data-v="feed">Live feed</button>
     <button data-v="cards">All cards</button>
     <button data-v="plan">Calendar</button>
   </nav>
@@ -142,6 +155,7 @@
   <div id="banner" class="banner"></div>
   <section id="v-overview"></section>
   <section id="v-agents" hidden></section>
+  <section id="v-feed" hidden></section>
   <section id="v-cards" hidden></section>
   <section id="v-plan" hidden></section>
 </main>
@@ -206,6 +220,56 @@ function needsYou(){
   return out;
 }
 
+
+// ---------------- Live feed ----------------
+const AG_ICON = {"space-director":["D","--violet"],"space-writer":["W","--cyan"],"space-factcheck":["F","--amber"],"space-publisher":["P","--green"]};
+let seenFeed = new Set(), firstFeed = true;
+function feedItems(limit){
+  const items=[];
+  for (const t of S.tasks){
+    const name = cleanTitle(t.title);
+    items.push({ts:t.created_at, who:t.created_by||"space-director", id:t.id, k:"c"+t.id, text:[["b","Card created "],["",`“${name}”`],["sub"," → "+agentName(t.assignee)]]});
+    for (const c of (t.comments||[])){
+      const b=(c.body||"").trim(), first=b.split("\n")[0]; let txt, cls="";
+      if (/^factcheck:\s*pass/i.test(b)) { txt=[["b res","Fact-check PASS ✓ "],["",`“${name}”`]]; cls="good"; }
+      else if (/^factcheck:\s*fail/i.test(b)) { txt=[["b","Fact-check FAIL "],["",`“${name}”`],["sub"," · "+(b.split("\n")[1]||"").slice(0,80)]]; cls="bad"; }
+      else if (/^sent to ky/i.test(b)) txt=[["b","Preview sent to you "],["",`“${name}”`],["sub"," · auto-posts unless vetoed"]];
+      else if (/^hook:/i.test(b)) txt=[["b","Script ready "],["",`“${name}”`],["sub"," · sent to fact-check"]];
+      else if (/buffer/i.test(b)) txt=[["b res","Scheduled in Buffer "],["",`“${name}”`]];
+      else txt=[["b","Commented on "],["",`“${name}”: `],["sub",first.slice(0,90)]];
+      items.push({ts:c.created_at, who:c.author, id:t.id, k:"m"+t.id+c.created_at, text:txt, cls});
+    }
+    for (const e of (t.events||[])){
+      if (["heartbeat","claim_extended","created","commented"].includes(e.kind)) continue;
+      const bad=/fail|crash|block|timed/.test(e.kind);
+      items.push({ts:e.created_at, who:t.assignee, id:t.id, k:"e"+t.id+e.created_at+e.kind, cls:bad?"bad":"",
+        text:[["b",e.kind.replace(/_/g," ")[0].toUpperCase()+e.kind.replace(/_/g," ").slice(1)+" "],["",`“${name}”`]]});
+    }
+  }
+  for (const r of S.runs){
+    const t=S.tasks.find(x=>x.id===r.task_id); const name=t?cleanTitle(t.title):r.task_id;
+    items.push({ts:r.started_at, who:r.profile, id:r.task_id, k:"rs"+r.id, text:[["b","Started "],["",`“${name}”`]]});
+    if (r.ended_at) items.push({ts:r.ended_at, who:r.profile, id:r.task_id, k:"re"+r.id, cls:r.error?"bad":(r.outcome==="completed"?"good":""),
+      text:r.error?[["b","Stopped "],["",`“${name}”`],["sub"," · "+String(r.error).slice(0,90)]]:[["b res","Finished "],["",`“${name}”`],["sub",r.outcome?` · ${r.outcome}`:""]]});
+  }
+  return items.filter(i=>i.ts).sort((a,b)=>b.ts-a.ts).slice(0,limit||60);
+}
+function feedList(limit){
+  const box=h("div",{class:"feed"}); const items=feedItems(limit);
+  if(!items.length) box.append(h("div",{class:"empty-note"},"No activity yet. It appears here as the agents work."));
+  for (const it of items){
+    const [ic,c]=AG_ICON[it.who]||["•","--dim"];
+    const tx=h("div",{class:"tx"}, h("span",{class:"sub"},agentName(it.who)+" · "), ...it.text.map(([cl,v])=>h("span",{class:cl},v)));
+    const row=h("div",{class:"fi "+(it.cls||"")+(!firstFeed&&!seenFeed.has(it.k)?" new":""),onclick:()=>openTask(it.id)},
+      h("div",{class:"tm",title:when(it.ts)},new Date(it.ts*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})),
+      h("div",{class:"ic",style:`--c:${css(c)}`},ic), tx);
+    box.append(row);
+  }
+  items.forEach(i=>seenFeed.add(i.k)); firstFeed=false; return box;
+}
+function feedCard(limit, title){ return h("div",{class:"card"},h("div",{class:"h2row"},h("h2",{},title||"Live feed"),h("span",{class:"livepill"},h("span",{class:"dot ok"}),"live")),feedList(limit)); }
+function renderFeedView(){ const el=document.getElementById("v-feed"); const c=feedCard(200,"Live feed · everything the team did"); c.querySelector(".feed").style.maxHeight="none"; el.replaceChildren(c); }
+
 function renderOverview(){
   const el = document.getElementById("v-overview"); el.replaceChildren();
   const tasks = S.tasks.filter(t=>t.stage!=="archived");
@@ -256,9 +320,10 @@ function renderOverview(){
   }
   el.append(h("div",{class:"grid two"},
     h("div",{class:"card"},h("h2",{},"Upcoming Reels"),slots),
-    h("div",{class:"grid",style:"gap:16px"},
-      h("div",{class:"card"},h("h2",{},"Needs you"),nyList),
-      h("div",{class:"card"},h("h2",{},"Director's schedule"),jobs))));
+    feedCard(40)));
+  el.append(h("div",{class:"grid two"},
+    h("div",{class:"card"},h("h2",{},"Needs you"),nyList),
+    h("div",{class:"card"},h("h2",{},"Director's schedule"),jobs)));
 }
 function friendly(s){ s=s||"";
   const m={"0 10 * * 1":"Mondays 10:00","0 10,15,21 * * *":"Daily 10:00, 15:00, 21:00","0 17 * * *":"Daily 17:00","45 19 * * *":"Daily 19:45"};
@@ -366,12 +431,12 @@ document.getElementById("dbg").addEventListener("click",closeTask);
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeTask(); });
 
 function show(v){ view=v; for(const b of document.querySelectorAll("#nav button")) b.classList.toggle("on",b.dataset.v===v);
-  for(const s of ["overview","agents","cards","plan"]) document.getElementById("v-"+s).hidden = s!==v; render(); }
+  for(const s of ["overview","agents","feed","cards","plan"]) document.getElementById("v-"+s).hidden = s!==v; render(); }
 document.getElementById("nav").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) show(b.dataset.v); });
 function render(){ if(!S) return;
   const b=document.getElementById("banner");
   b.style.display = S.board_ok?"none":"block"; b.textContent = S.board_ok?"":"Kanban board not found yet — the agents haven't created it, or the server is still starting.";
-  ({overview:renderOverview,agents:renderAgents,cards:renderCards,plan:renderPlan})[view](); }
+  ({overview:renderOverview,agents:renderAgents,feed:renderFeedView,cards:renderCards,plan:renderPlan})[view](); }
 
 async function load(){
   try{
