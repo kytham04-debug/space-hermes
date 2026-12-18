@@ -1,6 +1,6 @@
 ---
 name: space-brand
-description: Brand bible for @galaxy.whatif, a faceless space Instagram page — pillars, weekly mix, script and caption rules, fact rules, visual sources, voice, posting settings. Load before any @galaxy.whatif work.
+description: Brand bible for @galaxy.whatif, a faceless space Instagram page — pillars, script and caption rules, fact rules, visual sources, voice, posting settings. Load before any @galaxy.whatif work.
 version: 1.0.0
 metadata:
   hermes:
@@ -26,7 +26,7 @@ English first. Audience: curious people worldwide, not scientists.
 | Alien life | Where life could actually exist, and why | "There's an ocean under this moon's ice. And it's leaking." |
 | Scale | Size, distance and time made feelable | "If the Sun were a basketball, Earth would be…" |
 
-Weekly mix: 5 Reels = 2 What if, 1 Mystery, 1 Alien life, 1 Scale.
+Weekly mix: not fixed. The director decides each week how many Reels and which pillars, and says why in one line in the plan Ky approves.
 
 ## Never
 - "Real or fake?" verdicts on UFO clips. Conspiracy framing. "NASA is hiding…" style hooks.
