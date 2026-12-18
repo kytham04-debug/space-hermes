@@ -24,9 +24,11 @@ if [ -n "$missing" ]; then
 fi
 : "${TELEGRAM_HOME_CHANNEL:=$TELEGRAM_ALLOWED_USERS}"
 
-if [ ! -x "$NPM_PREFIX/bin/claude" ]; then
+if ! "$NPM_PREFIX/bin/claude" --version >/dev/null 2>&1; then
   echo "[space] installing Claude Code CLI"
-  npm install -g --prefix "$NPM_PREFIX" @anthropic-ai/claude-code >/dev/null
+  npm install -g --prefix "$NPM_PREFIX" --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code >/dev/null 2>&1 || true
+  "$NPM_PREFIX/bin/claude" --version >/dev/null 2>&1 || \
+    node "$NPM_PREFIX/lib/node_modules/@anthropic-ai/claude-code/install.cjs" || true
 fi
 claude --version || true
 
