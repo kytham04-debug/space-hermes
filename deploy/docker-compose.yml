@@ -2,7 +2,8 @@ services:
   space-hermes:
     image: nousresearch/hermes-agent:stable
     restart: unless-stopped
-    env_file: .env
+    env_file:
+      - .env
     environment:
       TZ: Asia/Kuala_Lumpur
     command:
