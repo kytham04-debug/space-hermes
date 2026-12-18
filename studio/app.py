@@ -187,7 +187,7 @@ def chat_with_director(message, confirmed):
 
 import threading
 CHAT_LOCK = threading.Lock()
-API_URL = os.environ.get("STUDIO_DIRECTOR_API", "http://127.0.0.1:8642/v1/chat/completions")
+API_URL = os.environ.get("STUDIO_DIRECTOR_API", "http://127.0.0.1:8643/v1/chat/completions")
 CHAT_SESSION = os.environ.get("STUDIO_CHAT_SESSION", "space-studio-chat")
 
 

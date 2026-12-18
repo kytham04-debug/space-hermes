@@ -31,7 +31,7 @@ gateway:
   api_server:        # loopback only: the Space Studio dashboard chat talks to the director here
     enabled: true
     host: 127.0.0.1
-    port: 8642
+    port: 8643   # 8642 is taken by the image's own default gateway API
 
 platforms:
   telegram:
