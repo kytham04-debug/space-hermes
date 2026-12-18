@@ -39,6 +39,9 @@ rm -rf "$SHARED/skills"; cp -R "$KIT/shared/skills" "$SHARED/skills"
 [ -f "$SHARED/ideas.md" ]        || printf '# Idea backlog\n\n' > "$SHARED/ideas.md"
 [ -f "$SHARED/hashtags-log.md" ] || printf '# Hashtag sets used (newest last)\n\n' > "$SHARED/hashtags-log.md"
 
+[ -s "$H/.studio-api-key" ] || { umask 077; python3 -c "import secrets;print(secrets.token_hex(32))" > "$H/.studio-api-key"; }
+STUDIO_API_KEY="$(cat "$H/.studio-api-key")"
+
 write_env() {  # $1 = profile
   f="$H/profiles/$1/.env"
   umask 077
@@ -52,7 +55,8 @@ write_env() {  # $1 = profile
         echo "TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN"
         echo "TELEGRAM_ALLOWED_USERS=$TELEGRAM_ALLOWED_USERS"
         echo "TELEGRAM_HOME_CHANNEL=$TELEGRAM_HOME_CHANNEL"
-        echo "BUFFER_API_KEY=$BUFFER_API_KEY" ;;
+        echo "BUFFER_API_KEY=$BUFFER_API_KEY"
+        echo "API_SERVER_KEY=$STUDIO_API_KEY" ;;
       space-publisher)
         echo "BUFFER_API_KEY=$BUFFER_API_KEY" ;;
     esac

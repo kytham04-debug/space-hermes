@@ -28,6 +28,10 @@ kanban:
 
 gateway:
   standalone: true   # own gateway for this profile's Telegram bot, Kanban dispatcher and cron
+  api_server:        # loopback only: the Space Studio dashboard chat talks to the director here
+    enabled: true
+    host: 127.0.0.1
+    port: 8642
 
 platforms:
   telegram:

@@ -158,8 +158,61 @@ def chat_with_director(message, confirmed):
         if m.startswith(("approve", "veto", "changes", "skip", "move", "pause", "resume", "ok plan")):
             return (f"Done (sample): {message}. I've noted it on the card and told the team.", 200)
         return ("Sample reply: on the live server this is the director answering, same as on Telegram.", 200)
-    return ("Chat isn't connected to the director yet.", 503)
+    import threading, urllib.request, urllib.error
+    if not CHAT_LOCK.acquire(timeout=5):
+        return ("The director is still answering your last message. Try again in a moment.", 429)
+    try:
+        key = _api_key()
+        if not key:
+            return ("Chat isn't connected yet (no director API key). Restart the server once.", 503)
+        prefix = "[Space Studio · Ky" + (" · confirmed]" if confirmed else "]")
+        body = json.dumps({"model": "hermes-agent", "stream": False,
+                           "messages": [{"role": "user", "content": f"{prefix} {message}"}]}).encode()
+        req = urllib.request.Request(API_URL, data=body, method="POST", headers={
+            "Content-Type": "application/json", "Authorization": f"Bearer {key}",
+            "X-Hermes-Session-Id": CHAT_SESSION})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                data = json.loads(r.read())
+            reply = (data.get("choices") or [{}])[0].get("message", {}).get("content") or "(no reply)"
+        except urllib.error.HTTPError as e:
+            return (f"Director API error {e.code}. Check the server logs.", 502)
+        except (urllib.error.URLError, TimeoutError, ValueError):
+            return ("Can't reach the director right now. Telegram still works.", 502)
+        mirror_to_telegram(message, reply, confirmed)
+        return (_cap(reply), 200)
+    finally:
+        CHAT_LOCK.release()
 
+
+import threading
+CHAT_LOCK = threading.Lock()
+API_URL = os.environ.get("STUDIO_DIRECTOR_API", "http://127.0.0.1:8642/v1/chat/completions")
+CHAT_SESSION = os.environ.get("STUDIO_CHAT_SESSION", "space-studio-chat")
+
+
+def _api_key():
+    try:
+        return (HOME / ".studio-api-key").read_text().strip()
+    except OSError:
+        return os.environ.get("API_SERVER_KEY", "")
+
+
+def mirror_to_telegram(message, reply, confirmed):
+    """Copy dashboard chat to Ky's Telegram so there is always a record there."""
+    import urllib.request
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    chat = (os.environ.get("TELEGRAM_HOME_CHANNEL") or os.environ.get("TELEGRAM_ALLOWED_USERS", "")).split(",")[0].strip()
+    if not (token and chat):
+        return
+    text = f"🖥 Dashboard chat{' (confirmed)' if confirmed else ''}\nYou: {message}\n\nDirector: {reply}"[:3900]
+    try:
+        urllib.request.urlopen(urllib.request.Request(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            data=json.dumps({"chat_id": chat, "text": text, "disable_notification": True}).encode(),
+            headers={"Content-Type": "application/json"}), timeout=15).read()
+    except Exception:
+        pass
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "SpaceStudio/1.0"
