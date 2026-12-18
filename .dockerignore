@@ -1,0 +1,6 @@
+_to_delete
+.git
+*.bak
+.DS_Store
+.env
+deploy/.env

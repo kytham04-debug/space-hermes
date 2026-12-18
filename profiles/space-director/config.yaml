@@ -1,0 +1,49 @@
+# space-director config. Copied to /opt/data/profiles/space-director/config.yaml on every boot.
+model:
+  provider: claude-subscription-directsdk-experimental   # your Claude Pro plan via the official Claude Code CLI
+  default: sonnet
+
+web:
+  backend: tavily   # keyless Tavily search; add TAVILY_API_KEY later for higher limits
+
+skills:
+  external_dirs:
+    - /opt/data/space-shared/skills
+
+delegation:
+  max_concurrent_children: 2
+  max_spawn_depth: 1
+  provider: claude-subscription-directsdk-experimental
+  model: haiku
+
+kanban:
+  dispatch_in_gateway: true        # this gateway runs the dispatcher for the whole team
+  dispatch_interval_seconds: 60
+  dispatch_profiles: [space-director, space-writer, space-factcheck, space-publisher]
+  max_in_progress: 3
+  max_in_progress_per_profile: 1
+  failure_limit: 2
+  review_dispatch: false           # Ky reviews through the director's veto window
+  orchestrator_profile: space-director
+
+platforms:
+  telegram:
+    extra:
+      command_menu: true
+
+mcp_servers:
+  buffer:
+    url: "https://mcp.buffer.com/mcp"
+    headers:
+      Authorization: "Bearer ${BUFFER_API_KEY}"   # Buffer > Settings > API
+    tools:
+      include: [get_account, list_channels, list_posts, get_post, get_aggregated_post_metrics]   # read-only for the director
+      prompts: false
+      resources: false
+
+plugins:
+  entries:
+    claude-subscription-directsdk-experimental:
+      settings:
+        extra_usage: stop      # never bill extra usage once the Pro limit is reached
+        max_concurrent: 2

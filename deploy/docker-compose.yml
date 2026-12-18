@@ -1,0 +1,20 @@
+# Deployed through Hostinger Docker Manager (project "space-hermes"). No build step: the official image
+# downloads this kit from GitHub on every start (deploy/bootstrap.sh), so "Redeploy" = latest kit.
+# Secrets live only in the project's environment in hPanel (Docker Manager > space-hermes > Environment).
+services:
+  space-hermes:
+    image: nousresearch/hermes-agent:stable
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: Asia/Kuala_Lumpur
+    # The image's entrypoint drops to the hermes user and runs this command (see docker/main-wrapper.sh upstream).
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        python3 -c "import urllib.request;open('/tmp/bootstrap.sh','wb').write(urllib.request.urlopen('https://raw.githubusercontent.com/kytham04-debug/space-hermes/main/deploy/bootstrap.sh',timeout=60).read())"
+        && exec /bin/sh /tmp/bootstrap.sh
+    volumes:
+      - ./data:/opt/data
+    mem_limit: 6g

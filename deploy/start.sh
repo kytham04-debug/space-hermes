@@ -1,0 +1,83 @@
+#!/bin/sh
+# Boot script for the @galaxy.whatif team on the Hostinger VPS (official Hermes Docker image).
+# Runs as the hermes user, HERMES_HOME=/opt/data (persistent volume). bootstrap.sh downloads this kit first.
+# The kit is the source of truth for roles, configs and skills: re-copied on every start.
+# Memories, sessions, the Kanban board, cron jobs and the Claude CLI live in the volume and survive restarts.
+set -eu
+H="${HERMES_HOME:-/opt/data}"
+KIT="${KIT_DIR:-$H/space-kit}"
+SHARED="$H/space-shared"
+PROFILES="space-director space-writer space-factcheck space-publisher"
+NPM_PREFIX="$H/.npm-global"
+export PATH="$NPM_PREFIX/bin:$PATH"
+export CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND="$NPM_PREFIX/bin/claude"
+unset ANTHROPIC_BASE_URL ANTHROPIC_API_KEY 2>/dev/null || true
+
+# Wait (instead of crash-looping) until the secrets are filled in, in hPanel > Docker Manager > space-hermes > environment.
+missing=""
+for v in CLAUDE_CODE_OAUTH_TOKEN TELEGRAM_BOT_TOKEN TELEGRAM_ALLOWED_USERS BUFFER_API_KEY; do
+  eval "val=\${$v:-}"; [ -n "$val" ] || missing="$missing $v"
+done
+if [ -n "$missing" ]; then
+  echo "[space] waiting: fill in$missing in the project's environment, then redeploy" >&2
+  exec sleep infinity
+fi
+: "${TELEGRAM_HOME_CHANNEL:=$TELEGRAM_ALLOWED_USERS}"
+
+if [ ! -x "$NPM_PREFIX/bin/claude" ]; then
+  echo "[space] installing Claude Code CLI"
+  npm install -g --prefix "$NPM_PREFIX" @anthropic-ai/claude-code >/dev/null
+fi
+claude --version || true
+
+if [ ! -f "$H/.plugin-claude-sub-v1" ]; then
+  echo "[space] installing Claude subscription provider plugin"
+  hermes plugins install claude-subscription-directsdk && touch "$H/.plugin-claude-sub-v1"
+fi
+
+echo "[space] syncing shared skills"
+mkdir -p "$SHARED"
+rm -rf "$SHARED/skills"; cp -R "$KIT/shared/skills" "$SHARED/skills"
+[ -f "$SHARED/calendar.md" ]     || printf '# @galaxy.whatif calendar\n\n' > "$SHARED/calendar.md"
+[ -f "$SHARED/ideas.md" ]        || printf '# Idea backlog\n\n' > "$SHARED/ideas.md"
+[ -f "$SHARED/hashtags-log.md" ] || printf '# Hashtag sets used (newest last)\n\n' > "$SHARED/hashtags-log.md"
+
+write_env() {  # $1 = profile
+  f="$H/profiles/$1/.env"
+  umask 077
+  {
+    echo "CLAUDE_CODE_OAUTH_TOKEN=$CLAUDE_CODE_OAUTH_TOKEN"
+    echo "CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=$CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND"
+    [ -n "${TAVILY_API_KEY:-}" ] && echo "TAVILY_API_KEY=$TAVILY_API_KEY"
+    [ -n "${ATLAS_API_KEY:-}" ] && echo "ATLAS_API_KEY=$ATLAS_API_KEY"
+    case "$1" in
+      space-director)
+        echo "TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN"
+        echo "TELEGRAM_ALLOWED_USERS=$TELEGRAM_ALLOWED_USERS"
+        echo "TELEGRAM_HOME_CHANNEL=$TELEGRAM_HOME_CHANNEL"
+        echo "BUFFER_API_KEY=$BUFFER_API_KEY" ;;
+      space-publisher)
+        echo "BUFFER_API_KEY=$BUFFER_API_KEY" ;;
+    esac
+  } > "$f"
+}
+
+for p in $PROFILES; do
+  if [ ! -d "$H/profiles/$p" ]; then
+    echo "[space] creating profile $p"
+    hermes profile create "$p" --description "$(cat "$KIT/profiles/$p/DESCRIPTION")"
+  fi
+  cp "$KIT/profiles/$p/SOUL.md"     "$H/profiles/$p/SOUL.md"
+  cp "$KIT/profiles/$p/config.yaml" "$H/profiles/$p/config.yaml"
+  write_env "$p"
+done
+
+[ -f "$H/kanban.db" ] || hermes kanban init || true
+
+if [ ! -f "$SHARED/.cron-v1" ]; then
+  echo "[space] adding scheduled jobs"
+  sh "$KIT/deploy/cron-jobs.sh" && touch "$SHARED/.cron-v1"
+fi
+
+echo "[space] starting space-director gateway (Telegram + Kanban dispatcher + cron)"
+exec hermes -p space-director gateway run

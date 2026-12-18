@@ -1,0 +1,27 @@
+model:
+  provider: claude-subscription-directsdk-experimental   # your Claude Pro plan via the official Claude Code CLI
+  default: haiku   # simple rule-following job
+
+web:
+  backend: tavily   # keyless Tavily search; add TAVILY_API_KEY later for higher limits
+
+skills:
+  external_dirs:
+    - /opt/data/space-shared/skills
+
+mcp_servers:
+  buffer:
+    url: "https://mcp.buffer.com/mcp"
+    headers:
+      Authorization: "Bearer ${BUFFER_API_KEY}"   # Buffer > Settings > API
+    tools:
+      include: [get_account, list_channels, upload_asset, list_assets, create_post, get_post, list_posts]
+      prompts: false
+      resources: false
+
+plugins:
+  entries:
+    claude-subscription-directsdk-experimental:
+      settings:
+        extra_usage: stop      # never bill extra usage once the Pro limit is reached
+        max_concurrent: 2

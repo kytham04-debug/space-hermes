@@ -1,0 +1,5 @@
+_to_delete/
+*.bak
+.env
+deploy/.env
+.DS_Store

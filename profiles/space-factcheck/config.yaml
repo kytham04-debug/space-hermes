@@ -1,0 +1,17 @@
+model:
+  provider: claude-subscription-directsdk-experimental   # your Claude Pro plan via the official Claude Code CLI
+  default: sonnet
+
+web:
+  backend: tavily   # keyless Tavily search; add TAVILY_API_KEY later for higher limits
+
+skills:
+  external_dirs:
+    - /opt/data/space-shared/skills
+
+plugins:
+  entries:
+    claude-subscription-directsdk-experimental:
+      settings:
+        extra_usage: stop      # never bill extra usage once the Pro limit is reached
+        max_concurrent: 2
