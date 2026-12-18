@@ -7,7 +7,7 @@ set -eu
 H="${HERMES_HOME:-/opt/data}"
 KIT="${KIT_DIR:-$H/space-kit}"
 SHARED="$H/space-shared"
-PROFILES="space-director space-writer space-factcheck space-publisher"
+PROFILES="space-director space-writer space-factcheck space-qc space-publisher"
 NPM_PREFIX="$H/.npm-global"
 export PATH="$NPM_PREFIX/bin:$PATH"
 export CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND="$NPM_PREFIX/bin/claude"
@@ -58,7 +58,7 @@ write_env() {  # $1 = profile
         echo "TELEGRAM_HOME_CHANNEL=$TELEGRAM_HOME_CHANNEL"
         echo "BUFFER_API_KEY=$BUFFER_API_KEY"
         echo "API_SERVER_KEY=$STUDIO_API_KEY" ;;
-      space-publisher)
+      space-publisher|space-qc)
         echo "BUFFER_API_KEY=$BUFFER_API_KEY" ;;
     esac
   } > "$f"
@@ -80,10 +80,10 @@ done
 
 [ -f "$H/kanban.db" ] || hermes kanban init || true
 
-if [ ! -f "$SHARED/.cron-v3" ]; then
+if [ ! -f "$SHARED/.cron-v4" ]; then
   echo "[space] (re)creating scheduled jobs"
   rm -f "$H/profiles/space-director/cron/jobs.json"
-  sh "$KIT/deploy/cron-jobs.sh" && touch "$SHARED/.cron-v3"
+  sh "$KIT/deploy/cron-jobs.sh" && touch "$SHARED/.cron-v4"
 fi
 
 echo "[space] starting Space Studio dashboard on :${STUDIO_PORT:-8090} (read-only)"

@@ -53,7 +53,7 @@
   ul.list li{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer}
   ul.list li .s{color:var(--muted);font-size:12px;margin-top:2px}
   .empty-note{color:var(--dim);font-size:13px;padding:8px 2px}
-  .lanes{grid-template-columns:repeat(4,1fr)}
+  .lanes{grid-template-columns:repeat(5,minmax(0,1fr))}
   .lane{display:flex;flex-direction:column;gap:12px;min-height:60vh}
   .lane-h{display:flex;gap:10px;align-items:center}
   .av{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#0a0e1c;background:var(--c)}
@@ -175,13 +175,13 @@
 <script>
 "use strict";
 const STAGES = [
-  ["planned","Planned","--blue"],["writing","Writing","--violet"],["factcheck","Fact-check","--cyan"],
+  ["planned","Planned","--blue"],["writing","Writing","--violet"],["factcheck","Fact-check","--cyan"],["qc","QC review","--rose"],
   ["veto_window","Veto window","--amber"],["released","Released","--green"],["publishing","Publishing","--green"],
   ["scheduled","Scheduled","--green"],["review","In review","--amber"],["needs_you","Needs you","--rose"],["archived","Archived","--dim"]
 ];
 const STAGE = Object.fromEntries(STAGES.map(([k,l,c])=>[k,{l,c}]));
-const PIPE = ["planned","writing","factcheck","veto_window","released","publishing","scheduled"];
-const AGENT_COLOR = {"space-director":"--violet","space-writer":"--cyan","space-factcheck":"--amber","space-publisher":"--green"};
+const PIPE = ["planned","writing","factcheck","qc","veto_window","released","scheduled"];
+const AGENT_COLOR = {"space-director":"--violet","space-writer":"--cyan","space-factcheck":"--amber","space-qc":"--rose","space-publisher":"--green"};
 let S = null, view = "overview";
 
 // --- tiny DOM helper: every piece of data goes in through textContent, never innerHTML ---
@@ -222,7 +222,7 @@ function needsYou(){
 
 
 // ---------------- Live feed ----------------
-const AG_ICON = {"space-director":["D","--violet"],"space-writer":["W","--cyan"],"space-factcheck":["F","--amber"],"space-publisher":["P","--green"]};
+const AG_ICON = {"space-director":["D","--violet"],"space-writer":["W","--cyan"],"space-factcheck":["F","--amber"],"space-qc":["Q","--rose"],"space-publisher":["P","--green"]};
 let seenFeed = new Set(), firstFeed = true;
 function feedItems(limit){
   const items=[];
@@ -233,6 +233,8 @@ function feedItems(limit){
       const b=(c.body||"").trim(), first=b.split("\n")[0]; let txt, cls="";
       if (/^factcheck:\s*pass/i.test(b)) { txt=[["b res","Fact-check PASS ✓ "],["",`“${name}”`]]; cls="good"; }
       else if (/^factcheck:\s*fail/i.test(b)) { txt=[["b","Fact-check FAIL "],["",`“${name}”`],["sub"," · "+(b.split("\n")[1]||"").slice(0,80)]]; cls="bad"; }
+      else if (/^qc:\s*pass/i.test(b)) { txt=[["b res","QC PASS ✓ "],["",`“${name}”`],["sub"," · "+(first.match(/score\s*\S+/i)||[""])[0]]]; cls="good"; }
+      else if (/^qc:\s*fail/i.test(b)) { txt=[["b","QC FAIL "],["",`“${name}”`],["sub"," · "+(b.split("\n")[1]||"").slice(0,80)]]; cls="bad"; }
       else if (/^sent to ky/i.test(b)) txt=[["b","Preview sent to you "],["",`“${name}”`],["sub"," · auto-posts unless vetoed"]];
       else if (/^hook:/i.test(b)) txt=[["b","Script ready "],["",`“${name}”`],["sub"," · sent to fact-check"]];
       else if (/buffer/i.test(b)) txt=[["b res","Scheduled in Buffer "],["",`“${name}”`]];

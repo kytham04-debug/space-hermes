@@ -33,6 +33,7 @@ AGENTS = [
     {"id": "space-director", "name": "Director", "role": "Plans the week, runs the veto window"},
     {"id": "space-writer", "name": "Writer", "role": "Hooks, sourced scripts, captions"},
     {"id": "space-factcheck", "name": "Fact-check", "role": "Checks every claim against sources"},
+    {"id": "space-qc", "name": "QC", "role": "Reviews everything before it reaches Ky"},
     {"id": "space-publisher", "name": "Publisher", "role": "Schedules released Reels in Buffer"},
 ]
 TEXT_CAP = 20000
@@ -75,6 +76,8 @@ def _stage(t, comments):
         return "released"
     if st == "review":
         return "veto_window" if any("sent to ky" in (c.get("body") or "").lower() for c in comments) else "review"
+    if who == "space-qc":
+        return "qc"
     if who == "space-factcheck":
         return "factcheck"
     if who == "space-writer":

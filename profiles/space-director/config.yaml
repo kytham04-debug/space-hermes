@@ -19,7 +19,7 @@ delegation:
 kanban:
   dispatch_in_gateway: true        # this gateway runs the dispatcher for the whole team
   dispatch_interval_seconds: 60
-  dispatch_profiles: [space-director, space-writer, space-factcheck, space-publisher]
+  dispatch_profiles: [space-director, space-writer, space-factcheck, space-qc, space-publisher]
   max_in_progress: 3
   max_in_progress_per_profile: 1
   failure_limit: 2
