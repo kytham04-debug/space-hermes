@@ -81,7 +81,7 @@ if [ ! -f "$SHARED/.cron-v1" ]; then
 fi
 
 echo "[space] starting space-director gateway under s6 (Telegram + Kanban dispatcher + cron)"
-hermes -p space-director gateway start || echo "[space] gateway start reported an error; check: hermes -p space-director gateway status" >&2
+hermes -p space-director gateway restart || echo "[space] gateway start reported an error; check: hermes -p space-director gateway status" >&2
 sleep 20
 hermes -p space-director gateway status || true
 echo "[space] setup done; keeping the container alive"
