@@ -146,6 +146,21 @@ def snapshot():
     return out
 
 
+MOCK = os.environ.get("STUDIO_MOCK") == "1"
+
+
+def chat_with_director(message, confirmed):
+    """Send one message to space-director and return (reply, http_status)."""
+    if MOCK:
+        m = message.lower()
+        if m.startswith("status"):
+            return ("Status (sample):\n- Board: 5 cards in progress\n- Needs you: 2\n- Buffer: 1 Reel scheduled tonight 20:00", 200)
+        if m.startswith(("approve", "veto", "changes", "skip", "move", "pause", "resume", "ok plan")):
+            return (f"Done (sample): {message}. I've noted it on the card and told the team.", 200)
+        return ("Sample reply: on the live server this is the director answering, same as on Telegram.", 200)
+    return ("Chat isn't connected to the director yet.", 503)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "SpaceStudio/1.0"
 
@@ -195,9 +210,28 @@ class Handler(BaseHTTPRequestHandler):
         self._send(404, b"not found", "text/plain")
 
     def do_POST(self):
+        if not self._authed():
+            return self._send(401, b"", "text/plain")
+        if self.path.split("?", 1)[0] != "/api/chat":
+            return self._send(405, b"not allowed", "text/plain")
+        # CSRF guard: browsers can't send this custom header cross-site without a CORS preflight we never allow.
+        if self.headers.get("X-Studio") != "1" or "application/json" not in self.headers.get("Content-Type", ""):
+            return self._send(403, b'{"error":"forbidden"}', "application/json")
+        try:
+            n = min(int(self.headers.get("Content-Length", "0")), 8000)
+            req = json.loads(self.rfile.read(n) or b"{}")
+            msg = str(req.get("message", "")).strip()[:4000]
+        except (ValueError, TypeError):
+            return self._send(400, b'{"error":"bad request"}', "application/json")
+        if not msg:
+            return self._send(400, b'{"error":"empty message"}', "application/json")
+        reply, code = chat_with_director(msg, bool(req.get("confirmed")))
+        self._send(code, json.dumps({"reply": reply} if code == 200 else {"error": reply}).encode(), "application/json")
+
+    def do_PUT(self):
         self._send(405, b"read-only", "text/plain")
 
-    do_PUT = do_DELETE = do_PATCH = do_POST
+    do_DELETE = do_PATCH = do_PUT
 
 
 def main():
