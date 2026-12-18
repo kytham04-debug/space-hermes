@@ -6,6 +6,14 @@ services:
       - .env
     environment:
       TZ: Asia/Kuala_Lumpur
+      HERMES_DASHBOARD: "1"
+      HERMES_DASHBOARD_PORT: "9119"
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.space-hermes.rule=Host(`space-hermes.srv2287397.hstgr.cloud`)
+      - traefik.http.routers.space-hermes.entrypoints=websecure
+      - traefik.http.routers.space-hermes.tls.certresolver=letsencrypt
+      - traefik.http.services.space-hermes.loadbalancer.server.port=9119
     command:
       - /bin/sh
       - -c
