@@ -18,7 +18,7 @@ Real space science that feels like science fiction. Short vertical Reels that ma
 Faceless: no presenter, no persona. A narrator voice, visuals and subtitles.
 English first. Audience: curious people worldwide, not scientists.
 
-## Pillars (only these four)
+## Starting pillars (the director can change, add or drop pillars)
 | Pillar | What it is | Example hook |
 |---|---|---|
 | What if | A physics thought experiment, answered with real science | "What if the Sun disappeared right now?" |
@@ -29,7 +29,6 @@ English first. Audience: curious people worldwide, not scientists.
 Weekly mix: not fixed. The director decides each week how many Reels and which pillars, and says why in one line in the plan Ky approves.
 
 ## Never
-- "Real or fake?" verdicts on UFO clips. Conspiracy framing. "NASA is hiding…" style hooks.
 - Claims without a source. Rounded-up drama ("scientists are terrified").
 - Presenting AI or artist visuals as real footage or real photos.
 - Mentioning AI, agents or automation in captions or on screen.

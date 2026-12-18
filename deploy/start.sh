@@ -79,10 +79,10 @@ done
 
 [ -f "$H/kanban.db" ] || hermes kanban init || true
 
-if [ ! -f "$SHARED/.cron-v2" ]; then
+if [ ! -f "$SHARED/.cron-v3" ]; then
   echo "[space] (re)creating scheduled jobs"
   rm -f "$H/profiles/space-director/cron/jobs.json"
-  sh "$KIT/deploy/cron-jobs.sh" && touch "$SHARED/.cron-v2"
+  sh "$KIT/deploy/cron-jobs.sh" && touch "$SHARED/.cron-v3"
 fi
 
 echo "[space] starting Space Studio dashboard on :${STUDIO_PORT:-8090} (read-only)"

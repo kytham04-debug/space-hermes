@@ -5,7 +5,7 @@ set -eu
 
 # Monday 10:00 — draft next week's plan (no cards until Ky says "ok plan")
 hermes -p space-director cron create "0 10 * * 1" \
-"You are space-director for @galaxy.whatif. Load skills space-brand and space-workflow. Draft next week's Reels on the posting days in space-brand. You choose how many and the pillar mix (only the four pillars) and give a one-line reason. Use /opt/data/space-shared/ideas.md first and never repeat a topic already in /opt/data/space-shared/calendar.md. For each: date, pillar, topic, angle, 1-2 starter sources. Save under a heading for the week in calendar.md, send Ky a short Telegram summary and ask him to reply 'ok plan' or give changes. Do NOT create cards until he says ok."
+"You are space-director for @galaxy.whatif. Load skills space-brand and space-workflow. Draft next week's Reels on the posting days in space-brand. You choose how many, which pillars and which angles, and give a one-line reason. Use /opt/data/space-shared/ideas.md first and never repeat a topic already in /opt/data/space-shared/calendar.md. For each: date, pillar, topic, angle, 1-2 starter sources. Save under a heading for the week in calendar.md, send Ky a short Telegram summary and ask him to reply 'ok plan' or give changes. Do NOT create cards until he says ok."
 
 # 10:00, 15:00, 21:00 — send veto-window previews and flag blocked cards
 hermes -p space-director cron create "0 10,15,21 * * *" \
