@@ -17,9 +17,10 @@ Every Kanban card for @galaxy.whatif.
 - space-director: plans the week, creates cards, talks to Ky on Telegram, runs the veto window, releases cards.
 - space-writer: hook, script with source tags, caption, cover text, hashtags.
 - space-factcheck: checks every claim against its source; passes or sends back.
+- space-creative: shot list and visuals (NASA/ESA images first, Atlas Cloud AI clips under a daily cap).
+- space-editor: af_heart voiceover, captions, final 9:16 cut, private video link.
 - space-qc: quality control. Reviews every Reel and every weekly plan with the space-qc checklist before Ky sees it.
 - space-publisher: schedules released Reels in Buffer. Nothing else.
-(Phase 2 adds space-creative and space-editor, which fill video_url automatically. Until then Ky or Claude fills it.)
 
 ## Card title format
 `[reel] YYYY-MM-DD <short hook>`  e.g. `[reel] 2027-01-05 what if the sun vanished`
@@ -34,7 +35,7 @@ topic: one or two lines
 angle: the surprising turn the Reel should land
 starter_sources:     # optional links the director found
   - https://...
-video_url:           # filled in Phase 2 by space-editor, or by Ky
+video_url:           # filled by space-editor (in its comment), or by Ky
 notes_from_ky: optional
 ```
 
@@ -42,18 +43,21 @@ notes_from_ky: optional
 1. Director creates a `[reel]` card assigned to space-writer.
 2. Writer posts the script pack (format below) as a comment and reassigns the card to space-factcheck. Writer never completes its own card.
 3. Factcheck checks every [S#] claim:
-   - all pass -> comment `factcheck: PASS` with the source list, then reassign to space-qc.
+   - all pass -> comment `factcheck: PASS` with the source list, then reassign to space-creative.
    - any fail -> comment `factcheck: FAIL` listing each bad line, why, and a corrected wording with its source; reassign to space-writer. After 2 FAILs on the same card, block it (kind=needs_input) for Ky.
+3a. Creative builds the shot list and visuals (space-creative skill), comments `creative: DONE`, reassigns to space-editor.
+    Editor voices and cuts the Reel (space-editor skill), comments `editor: DONE` with `video_url`, reassigns to space-qc.
 3b. QC reviews with the space-qc skill:
    - `qc: PASS score n/max` -> kanban_request_review.
    - `qc: FAIL` -> back to whoever owns the problem (writer, factcheck or director). After 2 QC FAILs, block for Ky.
-   - Any change to the script after QC PASS sends the card back through fact-check and QC.
+   - Any change to the script after QC PASS sends the card back through fact-check, editor and QC.
+   - A visuals-only fix goes back to space-creative or space-editor, then QC again (no new fact-check).
 4. Director sends Ky the preview (see Veto window) and comments `sent to ky <ISO time>`.
 5. Ky may reply in Telegram:
    - "veto <id>" -> director archives the card and confirms.
    - "changes <id>: <notes>" -> director calls kanban_request_changes with Ky's words, and the card goes back to step 2.
    - "approve <id>" -> release it now (step 6) without waiting.
-6. Release (the 17:00 job on post day, or Ky's approve): for each card in review whose post_date is today, that has `factcheck: PASS` and a later `qc: PASS`, a `sent to ky` comment at least 6 hours old (unless Ky approved), no veto, and a video_url:
+6. Release (the 17:00 job on post day, or Ky's approve): for each card in review whose post_date is today, that has `factcheck: PASS` and a later `qc: PASS`, a `sent to ky` comment at least 6 hours old (unless Ky approved), no veto, and a video_url (from the latest `editor: DONE` comment, or the card body):
    - kanban_complete with metadata {released_by: "veto-window" or "ky", released_at: <ISO>}
    - create a `[publish]` card for space-publisher with parents=[<id>], the final caption, hashtags and video_url pasted in full.
    A card missing video_url is not released: tell Ky in one line.

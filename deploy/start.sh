@@ -7,7 +7,7 @@ set -eu
 H="${HERMES_HOME:-/opt/data}"
 KIT="${KIT_DIR:-$H/space-kit}"
 SHARED="$H/space-shared"
-PROFILES="space-director space-writer space-factcheck space-qc space-publisher"
+PROFILES="space-director space-writer space-factcheck space-creative space-editor space-qc space-publisher"
 NPM_PREFIX="$H/.npm-global"
 export PATH="$NPM_PREFIX/bin:$PATH"
 export CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND="$NPM_PREFIX/bin/claude"
@@ -39,6 +39,26 @@ rm -rf "$SHARED/skills"; cp -R "$KIT/shared/skills" "$SHARED/skills"
 [ -f "$SHARED/ideas.md" ]        || printf '# Idea backlog\n\n' > "$SHARED/ideas.md"
 [ -f "$SHARED/hashtags-log.md" ] || printf '# Hashtag sets used (newest last)\n\n' > "$SHARED/hashtags-log.md"
 
+# --- Video tools (Phase 2): Kokoro voice, fonts, Python env. All free, cached in the volume. ---
+VENV="$H/space-venv"; MODELS="$SHARED/models"; FONTS="$SHARED/fonts"
+mkdir -p "$MODELS" "$FONTS" "$SHARED/media" "$SHARED/reels" "$SHARED/music"
+if ! "$VENV/bin/python" -c "import kokoro_onnx, soundfile" >/dev/null 2>&1; then
+  echo "[space] installing voice tools (kokoro-onnx)"
+  python3 -m venv "$VENV" 2>/dev/null || python3 -m venv --without-pip "$VENV" || true
+  "$VENV/bin/python" -m pip --version >/dev/null 2>&1 || curl -fsSL https://bootstrap.pypa.io/get-pip.py | "$VENV/bin/python" - -q || true
+  "$VENV/bin/python" -m pip install -q "kokoro-onnx==0.6.1" "soundfile>=0.12" || echo "[space] voice tools install failed" >&2
+fi
+KREL="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
+for f in kokoro-v1.0.int8.onnx voices-v1.0.bin; do
+  [ -s "$MODELS/$f" ] || { echo "[space] downloading $f"; curl -fsSL -o "$MODELS/$f.part" "$KREL/$f" && mv "$MODELS/$f.part" "$MODELS/$f" || echo "[space] download failed: $f" >&2; }
+done
+[ -s "$FONTS/Anton-Regular.ttf" ] || curl -fsSL -o "$FONTS/Anton-Regular.ttf" \
+  "https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf" || echo "[space] font download failed" >&2
+"$VENV/bin/python" -c "import kokoro_onnx" >/dev/null 2>&1 && echo "[space] voice tools ready" || echo "[space] voice tools NOT ready" >&2
+
+[ -s "$H/.media-token" ] || { umask 077; python3 -c "import secrets;print(secrets.token_hex(32))" > "$H/.media-token"; }
+MEDIA_BASE_URL="${STUDIO_PUBLIC_URL:-https://space-hermes.srv2287397.hstgr.cloud}/media/$(cat "$H/.media-token")"
+
 [ -s "$H/.studio-api-key" ] || { umask 077; python3 -c "import secrets;print(secrets.token_hex(32))" > "$H/.studio-api-key"; }
 STUDIO_API_KEY="$(cat "$H/.studio-api-key")"
 
@@ -49,8 +69,14 @@ write_env() {  # $1 = profile
     echo "CLAUDE_CODE_OAUTH_TOKEN=$CLAUDE_CODE_OAUTH_TOKEN"
     echo "CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND=$CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND"
     echo "INSTAGRAM_MEMORY_DIR=$SHARED/instagram-memory"
+    echo "SPACE_SHARED=$SHARED"
+    echo "SPACE_SCRIPTS=$SHARED/skills/scripts"
+    echo "SPACE_PY=$VENV/bin/python"
+    echo "KOKORO_DIR=$MODELS"
+    echo "SPACE_FONTS=$FONTS"
+    echo "SPACE_VOICE=${SPACE_VOICE:-af_heart}"
+    echo "MEDIA_BASE_URL=$MEDIA_BASE_URL"
     [ -n "${TAVILY_API_KEY:-}" ] && echo "TAVILY_API_KEY=$TAVILY_API_KEY"
-    [ -n "${ATLAS_API_KEY:-}" ] && echo "ATLAS_API_KEY=$ATLAS_API_KEY"
     case "$1" in
       space-director)
         echo "TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN"
@@ -60,6 +86,11 @@ write_env() {  # $1 = profile
         echo "API_SERVER_KEY=$STUDIO_API_KEY" ;;
       space-publisher|space-qc)
         echo "BUFFER_API_KEY=$BUFFER_API_KEY" ;;
+      space-creative)
+        [ -n "${ATLAS_API_KEY:-}" ] && echo "ATLAS_API_KEY=$ATLAS_API_KEY"
+        echo "ATLAS_VIDEO_MODEL=${ATLAS_VIDEO_MODEL:-bytedance/seedance-v1-pro-t2v-720p}"
+        echo "ATLAS_USD_PER_SECOND=${ATLAS_USD_PER_SECOND:-0.05}"
+        echo "ATLAS_DAILY_USD=${ATLAS_DAILY_USD:-3}" ;;
     esac
   } > "$f"
 }

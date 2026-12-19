@@ -43,9 +43,15 @@ Every card assigned to space-qc: `[reel]` cards after `factcheck: PASS`, and `[p
 - AI or artist visuals are never described or captioned as real footage/photos; AI scenes carry an "artist's impression" line.
 - Third-party images have a credit line.
 
-**E. Video (only when video_url is set)**
-- Run `ffprobe -v error -show_entries stream=width,height,codec_type -show_entries format=duration -of json <video_url>`.
-- 9:16 (e.g. 1080x1920), 30–60 s, has an audio stream. Note anything off.
+**E. Video (required on [reel] cards: no video = FAIL, sent back to space-editor)**
+- The editor's comment gives `video_url` and `local_file` ($SPACE_SHARED/media/...). Run
+  `ffprobe -v error -show_entries stream=width,height,codec_type -show_entries format=duration -of json <local_file>`.
+- 9:16 (1080x1920), 30–60 s, has an audio stream, under 100 MB.
+- Look at it: `ffmpeg -loglevel error -y -ss <t> -i <local_file> -frames:v 1 -vf scale=360:-1 /tmp/qc_<t>.jpg`
+  for t = 0.5, 25% , 50%, 90% of the duration, and view the images. Check: cover text readable in the first second,
+  captions readable and not covering anything important, no warped faces/objects or garbled text in AI clips,
+  "Artist's impression" shown on AI scenes, credits on NASA/ESA images, nothing that looks like a logo or watermark.
+- The captions match the approved script (spot-check 3 lines). The voice is af_heart.
 
 **F. Schedule and fit**
 - post_date and slot set; slot not already taken in Buffer (list_posts for channel 6b23a418b77058c040f7a005).

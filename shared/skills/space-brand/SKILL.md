@@ -55,7 +55,7 @@ Every factual sentence carries a source tag in the script draft: [S1], [S2]… (
 4. Premium AI hero shots only after Ky approves the cost.
 
 ## Voice and look
-- Narrator: one fixed voice for every Reel (set in the editor's config once Ky picks it).
+- Narrator: one fixed voice for every Reel: Kokoro af_heart (warm American female), speed 0.95. Ky chose it; don't change it unless he asks.
 - Burned-in subtitles, white bold with dark outline, lower third, 2–5 words at a time.
 - 9:16, 1080x1920. Calm ambient music under the voice, never louder than the voice.
 - Cover text: 3–6 words, big, the hook in short.

@@ -13,6 +13,7 @@ Env:
 import base64
 import hmac
 import json
+import re
 import os
 import sqlite3
 import sys
@@ -33,10 +34,23 @@ AGENTS = [
     {"id": "space-director", "name": "Director", "role": "Plans the week, runs the veto window"},
     {"id": "space-writer", "name": "Writer", "role": "Hooks, sourced scripts, captions"},
     {"id": "space-factcheck", "name": "Fact-check", "role": "Checks every claim against sources"},
+    {"id": "space-creative", "name": "Creative", "role": "Shot list and video clips"},
+    {"id": "space-editor", "name": "Editor", "role": "Voiceover, captions, final cut"},
     {"id": "space-qc", "name": "QC", "role": "Reviews everything before it reaches Ky"},
     {"id": "space-publisher", "name": "Publisher", "role": "Schedules released Reels in Buffer"},
 ]
 TEXT_CAP = 20000
+MEDIA_DIR = SHARED / "media"
+MEDIA_TOKEN_FILE = HOME / ".media-token"
+MEDIA_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(mp4|jpg|png)$")
+MEDIA_TYPES = {"mp4": "video/mp4", "jpg": "image/jpeg", "png": "image/png"}
+
+
+def _media_token():
+    try:
+        return MEDIA_TOKEN_FILE.read_text().strip()
+    except OSError:
+        return ""
 
 
 def _cap(s):
@@ -78,6 +92,8 @@ def _stage(t, comments):
         return "veto_window" if any("sent to ky" in (c.get("body") or "").lower() for c in comments) else "review"
     if who == "space-qc":
         return "qc"
+    if who in ("space-creative", "space-editor"):
+        return "video"
     if who == "space-factcheck":
         return "factcheck"
     if who == "space-writer":
@@ -249,9 +265,45 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _media(self, path):
+        """/media/<token>/<file>: finished Reels for Buffer and Ky. No login, but the 64-hex token is required."""
+        parts = path.split("/")
+        tok = _media_token()
+        if len(parts) != 4 or not tok or not hmac.compare_digest(parts[2].encode(), tok.encode()):
+            return self._send(404, b"not found", "text/plain")
+        name = parts[3]
+        f = MEDIA_DIR / name
+        if not MEDIA_NAME.match(name) or not f.is_file():
+            return self._send(404, b"not found", "text/plain")
+        size = f.stat().st_size
+        self.send_response(200)
+        self.send_header("Content-Type", MEDIA_TYPES[name.rsplit(".", 1)[1]])
+        self.send_header("Content-Length", str(size))
+        self.send_header("Cache-Control", "private, max-age=3600")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Robots-Tag", "noindex")
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        with open(f, "rb") as fh:
+            while True:
+                b = fh.read(1 << 16)
+                if not b:
+                    break
+                self.wfile.write(b)
+
+    def do_HEAD(self):
+        path = self.path.split("?", 1)[0]
+        if path.startswith("/media/"):
+            return self._media(path)
+        self._send(405, b"", "text/plain")
+
     def do_GET(self):
         if self.path == "/healthz":
             return self._send(200, b"ok", "text/plain")
+        if self.path.startswith("/media/"):
+            return self._media(self.path.split("?", 1)[0])
         if not self._authed():
             self.send_response(401)
             self.send_header("WWW-Authenticate", 'Basic realm="Space Studio", charset="UTF-8"')

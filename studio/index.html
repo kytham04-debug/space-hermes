@@ -53,7 +53,7 @@
   ul.list li{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer}
   ul.list li .s{color:var(--muted);font-size:12px;margin-top:2px}
   .empty-note{color:var(--dim);font-size:13px;padding:8px 2px}
-  .lanes{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .lanes{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
   .lane{display:flex;flex-direction:column;gap:12px;min-height:60vh}
   .lane-h{display:flex;gap:10px;align-items:center}
   .av{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#0a0e1c;background:var(--c)}
@@ -175,13 +175,13 @@
 <script>
 "use strict";
 const STAGES = [
-  ["planned","Planned","--blue"],["writing","Writing","--violet"],["factcheck","Fact-check","--cyan"],["qc","QC review","--rose"],
+  ["planned","Planned","--blue"],["writing","Writing","--violet"],["factcheck","Fact-check","--cyan"],["video","Making video","--blue"],["qc","QC review","--rose"],
   ["veto_window","Veto window","--amber"],["released","Released","--green"],["publishing","Publishing","--green"],
   ["scheduled","Scheduled","--green"],["review","In review","--amber"],["needs_you","Needs you","--rose"],["archived","Archived","--dim"]
 ];
 const STAGE = Object.fromEntries(STAGES.map(([k,l,c])=>[k,{l,c}]));
-const PIPE = ["planned","writing","factcheck","qc","veto_window","released","scheduled"];
-const AGENT_COLOR = {"space-director":"--violet","space-writer":"--cyan","space-factcheck":"--amber","space-qc":"--rose","space-publisher":"--green"};
+const PIPE = ["planned","writing","factcheck","video","qc","veto_window","released","scheduled"];
+const AGENT_COLOR = {"space-director":"--violet","space-writer":"--cyan","space-factcheck":"--amber","space-creative":"--blue","space-editor":"--blue","space-qc":"--rose","space-publisher":"--green"};
 let S = null, view = "overview";
 
 // --- tiny DOM helper: every piece of data goes in through textContent, never innerHTML ---
@@ -222,7 +222,7 @@ function needsYou(){
 
 
 // ---------------- Live feed ----------------
-const AG_ICON = {"space-director":["D","--violet"],"space-writer":["W","--cyan"],"space-factcheck":["F","--amber"],"space-qc":["Q","--rose"],"space-publisher":["P","--green"]};
+const AG_ICON = {"space-director":["D","--violet"],"space-writer":["W","--cyan"],"space-factcheck":["F","--amber"],"space-creative":["C","--blue"],"space-editor":["E","--blue"],"space-qc":["Q","--rose"],"space-publisher":["P","--green"]};
 let seenFeed = new Set(), firstFeed = true;
 function feedItems(limit){
   const items=[];
@@ -402,6 +402,12 @@ function renderPlan(){
     S.calendar?h("pre",{style:"max-height:none"},S.calendar):h("div",{class:"empty-note"},"No calendar yet.")));
 }
 
+function videoUrl(t){
+  const texts=[...(t.comments||[]).map(c=>c.body||"").reverse(), t.body||""];
+  for (const x of texts){ const m=x.match(/video_url:\s*["']?(\S+?)["']?(\s|$)/); if(!m) continue;
+    try{ const u=new URL(m[1],location.href); if(u.origin===location.origin && u.pathname.startsWith("/media/")) return u.href; }catch(e){} }
+  return null;
+}
 function openTask(id){
   const t = S.tasks.find(x=>x.id===id); if(!t) return;
   const d = document.getElementById("drawer"); d.replaceChildren();
@@ -415,6 +421,8 @@ function openTask(id){
     ...["approve","veto","changes"].map(v=>h("button",{class:"btn",onclick:()=>{closeTask();document.getElementById("chat").classList.add("open");chatin.value=`${v} ${t.id}${v==="changes"?": ":""}`;chatin.focus();}},v[0].toUpperCase()+v.slice(1)+"…")),
     h("button",{class:"btn",onclick:()=>{closeTask();askAbout(t);}},"Ask the director")));
   if (t.last_failure_error) d.append(h("div",{class:"err",style:"margin-bottom:12px"},"Last failure: "+t.last_failure_error));
+  const vurl = videoUrl(t);
+  if (vurl) d.append(h("h2",{},"Video"),h("video",{src:vurl,controls:"",playsinline:"",preload:"metadata",style:"width:min(320px,100%);aspect-ratio:9/16;border-radius:12px;background:#000;border:1px solid var(--line);margin-bottom:14px"}));
   d.append(h("h2",{},"Brief"),h("pre",{},t.body||"—"));
   if (t.result) d.append(h("h2",{style:"margin-top:16px"},"Result"),h("pre",{},t.result));
   const items = [
