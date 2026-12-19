@@ -54,8 +54,15 @@ def main():
     ap.add_argument("--voice", default=os.environ.get("SPACE_VOICE", "af_heart"))
     ap.add_argument("--speed", type=float, default=float(os.environ.get("SPACE_VOICE_SPEED", "0.95")))
     ap.add_argument("--gap", type=float, default=0.18, help="pause between sentences, seconds")
+    ap.add_argument("--words", type=int, help="words per caption (default from style/edit-style.json or 4)")
     a = ap.parse_args()
 
+    if a.words is None:
+        sf_ = os.path.join(os.environ.get("SPACE_SHARED", "/opt/data/space-shared"), "style", "edit-style.json")
+        try:
+            a.words = int(json.load(open(sf_)).get("caption_words", 4))
+        except (OSError, ValueError):
+            a.words = 4
     text = clean(open(a.text, encoding="utf-8").read())
     if not text:
         sys.exit("empty script")
@@ -66,7 +73,7 @@ def main():
     for s in sentences(text):
         samples, sr = k.create(s, voice=a.voice, speed=a.speed, lang=lang)
         dur = len(samples) / sr
-        caps += chunk_words(s, t, t + dur)
+        caps += chunk_words(s, t, t + dur, max(1, a.words))
         audio.append(samples)
         gap = np.zeros(int(a.gap * sr), dtype=samples.dtype)
         audio.append(gap)

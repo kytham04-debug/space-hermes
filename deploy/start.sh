@@ -59,6 +59,12 @@ for f in kokoro-v1.0.int8.onnx voices-v1.0.bin; do
 done
 [ -s "$FONTS/Anton-Regular.ttf" ] || curl -fsSL -o "$FONTS/Anton-Regular.ttf" \
   "https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf" || echo "[space] font download failed" >&2
+GF="https://raw.githubusercontent.com/google/fonts/main/ofl"
+for pair in "BebasNeue-Regular.ttf bebasneue" "ArchivoBlack-Regular.ttf archivoblack" "Poppins-Bold.ttf poppins" "Poppins-ExtraBold.ttf poppins"; do
+  set -- $pair
+  [ -s "$FONTS/$1" ] || curl -fsSL -o "$FONTS/$1" "$GF/$2/$1" || echo "[space] font download failed: $1" >&2
+done
+mkdir -p "$SHARED/style" "$SHARED/references"
 "$VENV/bin/python" -c "import kokoro_onnx" >/dev/null 2>&1 && echo "[space] voice tools ready" || echo "[space] voice tools NOT ready" >&2
 
 if [ -n "${ATLAS_API_KEY:-}" ]; then echo "[space] Atlas Cloud key: set (video clips on, cap \$${ATLAS_DAILY_USD:-3}/day)"; else echo "[space] Atlas Cloud key: missing (real images only)"; fi

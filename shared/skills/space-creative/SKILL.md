@@ -18,9 +18,11 @@ A `[reel]` card assigned to you after `factcheck: PASS`.
 - Tools: `$SPACE_PY $SPACE_SCRIPTS/atlas_gen.py` (AI clips) — run with `--help` once if unsure.
 
 ## Procedure
+0. Read `$SPACE_SHARED/style/style-guide.md` if it exists. Follow it when `Status: active` (or when the card says
+   "style test", then use the draft). Its Look/Camera/Pacing and **Atlas prompt template** beat the defaults below.
 1. Read the card: the latest writer script pack (hook, script, visual_plan) and the `factcheck: PASS` comment.
    Use the fact-checked script only.
-2. Make a shot list: one shot per beat, 3–6 s each, 7–12 shots for a 30–60 s Reel. The first shot must be the
+2. Make a shot list: one shot per beat, 3–6 s each (or the shot lengths in the style guide's Pacing), 7–12 shots for a 30–60 s Reel. The first shot must be the
    strongest image (it sits under the cover text). For each shot pick a source, in this order:
    a. **Real image** from NASA/ESA/ESO (images.nasa.gov, esahubble.org, esawebb.org, eso.org). Download the largest
       JPG into `img/`, note the credit line exactly as the site gives it. Stills get a slow push-in in the edit.
@@ -30,7 +32,7 @@ A `[reel]` card assigned to you after `factcheck: PASS`.
    Each clip costs about seconds × the per-second price shown. If the Reel would go over today's cap,
    use more real images, or block the card (kind=needs_input, reason "Atlas budget") — never split the
    spend across days to get round the cap without the director saying so.
-4. Write each AI prompt like this (one paragraph, English, no brand names, no text in frame):
+4. If the style guide has an Atlas prompt template, fill its slots for each shot. Otherwise write each AI prompt like this (one paragraph, English, no brand names, no text in frame):
    `Vertical 9:16 cinematic shot. <subject and action>. <camera: slow push-in / orbit / static wide>.
    <light: harsh sunlight from the left / faint starlight / red dwarf glow>. Photoreal, NASA-style space
    visualisation, deep blacks, fine detail, no text, no logos, no people unless the script needs them.`

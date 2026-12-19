@@ -18,6 +18,10 @@ A `[reel]` card assigned to you after `creative: DONE` (or sent back by QC).
   (voice af_heart, speed 0.95 by default — the page's fixed narrator; do not change it unless Ky asks).
 - Edit: `$SPACE_PY $SPACE_SCRIPTS/edit_reel.py --shots shots.json --voice voice.wav --captions voice.captions.json --cover-text "<cover_text>" --out final.mp4 [--music <file>]`
 
+Style: the edit tool applies `$SPACE_SHARED/style/edit-style.json` (Ky's locked look) by itself. For a card marked
+"style test", add `--style $SPACE_SHARED/style/edit-style.draft.json`. Read `style-guide.md` (Captions, Cover, Sound)
+and follow it for anything the numbers don't cover, e.g. music mood.
+
 ## Procedure
 1. Read the card: the fact-checked script, `cover_text`, and the creative's `work_dir`. Work in that folder.
 2. Write `script.txt` with the voiceover text only: the approved script lines, source tags may stay
