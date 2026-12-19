@@ -72,6 +72,7 @@ Script: <script without tags>
 Caption: <caption>
 Sources: <list>
 Video: <video_url or "not made yet">
+MEDIA:<local_file from the editor comment>   (own line, only when a video exists and is under 45 MB: Telegram then shows the Reel itself)
 Auto-posts at 20:00 unless you reply: veto <id> / changes <id>: ... / approve <id>
 ```
 
