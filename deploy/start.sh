@@ -61,6 +61,7 @@ done
   "https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf" || echo "[space] font download failed" >&2
 "$VENV/bin/python" -c "import kokoro_onnx" >/dev/null 2>&1 && echo "[space] voice tools ready" || echo "[space] voice tools NOT ready" >&2
 
+if [ -n "${ATLAS_API_KEY:-}" ]; then echo "[space] Atlas Cloud key: set (video clips on, cap \$${ATLAS_DAILY_USD:-3}/day)"; else echo "[space] Atlas Cloud key: missing (real images only)"; fi
 [ -s "$H/.media-token" ] || { umask 077; python3 -c "import secrets;print(secrets.token_hex(32))" > "$H/.media-token"; }
 MEDIA_BASE_URL="${STUDIO_PUBLIC_URL:-https://space-hermes.srv2287397.hstgr.cloud}/media/$(cat "$H/.media-token")"
 
