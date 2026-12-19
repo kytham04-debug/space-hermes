@@ -42,11 +42,16 @@ rm -rf "$SHARED/skills"; cp -R "$KIT/shared/skills" "$SHARED/skills"
 # --- Video tools (Phase 2): Kokoro voice, fonts, Python env. All free, cached in the volume. ---
 VENV="$H/space-venv"; MODELS="$SHARED/models"; FONTS="$SHARED/fonts"
 mkdir -p "$MODELS" "$FONTS" "$SHARED/media" "$SHARED/reels" "$SHARED/music"
+# kokoro-onnx needs Python 3.10-3.13 and the image ships 3.14, so the voice env gets its own 3.12 via uv.
 if ! "$VENV/bin/python" -c "import kokoro_onnx, soundfile" >/dev/null 2>&1; then
-  echo "[space] installing voice tools (kokoro-onnx)"
-  python3 -m venv "$VENV" 2>/dev/null || python3 -m venv --without-pip "$VENV" || true
-  "$VENV/bin/python" -m pip --version >/dev/null 2>&1 || curl -fsSL https://bootstrap.pypa.io/get-pip.py | "$VENV/bin/python" - -q || true
-  "$VENV/bin/python" -m pip install -q "kokoro-onnx==0.6.1" "soundfile>=0.12" || echo "[space] voice tools install failed" >&2
+  echo "[space] installing voice tools (Python 3.12 + kokoro-onnx)"
+  UVENV="$H/.uv-tool"
+  [ -x "$UVENV/bin/uv" ] || { python3 -m venv "$UVENV" && "$UVENV/bin/python" -m pip install -q "uv==0.9.*"; } || true
+  export UV_PYTHON_INSTALL_DIR="$H/.uv-python" UV_CACHE_DIR="$H/.uv-cache"
+  rm -rf "$VENV"
+  "$UVENV/bin/uv" venv -q --python 3.12 "$VENV" && \
+    "$UVENV/bin/uv" pip install -q --python "$VENV/bin/python" "kokoro-onnx==0.6.1" "soundfile>=0.12" \
+    || echo "[space] voice tools install failed" >&2
 fi
 KREL="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
 for f in kokoro-v1.0.int8.onnx voices-v1.0.bin; do
